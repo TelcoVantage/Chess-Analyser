@@ -89,7 +89,18 @@ still real.
    | `ANALYSE_MAX_PER_GAME` | no | `3` | cap on puzzles per game |
    | `ANALYSE_THREADS` | no | `1` | engine threads |
 
-4. **Actions → Analyse games → Run workflow** to do the first run now rather than
+4. **Clear out the sample data first.** `data/puzzles.json` ships with five
+   positions from the sample games so the site has something to show. Merging
+   never removes anything, so unless you delete it those five stay mixed in with
+   yours for good:
+
+   ```bash
+   git rm data/puzzles.json && git commit -m "Clear the sample puzzles" && git push
+   ```
+
+   The analyser writes the file again on its next run.
+
+5. **Actions → Analyse games → Run workflow** to do the first run now rather than
    waiting for Monday.
 
 There are no secrets. Both APIs are public and read-only, and nothing but your
