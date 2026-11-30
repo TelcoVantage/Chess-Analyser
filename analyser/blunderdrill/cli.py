@@ -170,6 +170,9 @@ def _fetch(args: argparse.Namespace, stats: RunStats) -> list:
     if args.limit_games:
         games = games[: args.limit_games]
         stats.games_seen = len(games)
+        # The fetch counted every game in the window; report only what is kept.
+        stats.games_from_cache = min(stats.games_from_cache, stats.games_seen)
+        stats.games_downloaded = min(stats.games_downloaded, stats.games_seen)
     return games
 
 

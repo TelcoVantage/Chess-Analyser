@@ -1,0 +1,133 @@
+name: Analyse games
+
+on:
+  schedule:
+    # Mondays, early. Deliberately not on the hour: GitHub delays cron jobs that
+    # all fire at :00.
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'How far back to look (7d, 30d, all, or a date)'
+        required: false
+        default: ''
+      depth:
+        description: 'Engine depth'
+        required: false
+        default: ''
+      reanalyse:
+        description: 'Look at games again even if they have been analysed'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: analyse
+  cancel-in-progress: false
+
+jobs:
+  analyse:
+    name: Find new mistakes
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the username is configured
+        env:
+          CHESS_USER: ${{ vars.CHESS_USER }}
+        run: |
+          if [ -z "$CHESS_USER" ]; then
+            echo "::error::Set the CHESS_USER repository variable (Settings → Secrets and variables → Actions → Variables) to your Chess.com or Lichess username."
+            exit 1
+          fi
+          echo "Analysing games for $CHESS_USER."
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: analyser/pyproject.toml
+
+      - uses: ./.github/actions/stockfish
+
+      # Carries the downloaded games and the list of games already looked at from
+      # one week to the next, so a run only pays for what is new.
+      - name: Restore the game cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/blunderdrill
+          key: blunderdrill-cache-${{ github.run_id }}
+          restore-keys: blunderdrill-cache-
+
+      - name: Install the analyser
+        run: python -m pip install --upgrade pip && pip install './analyser'
+
+      - name: Analyse
+        env:
+          CHESS_USER: ${{ vars.CHESS_USER }}
+          CHESS_SOURCE: ${{ vars.CHESS_SOURCE || 'chesscom' }}
+          SINCE: ${{ inputs.since || vars.ANALYSE_SINCE || '7d' }}
+          DEPTH: ${{ inputs.depth || vars.ANALYSE_DEPTH || '14' }}
+          THRESHOLD: ${{ vars.ANALYSE_THRESHOLD || '150' }}
+          MAX_PER_GAME: ${{ vars.ANALYSE_MAX_PER_GAME || '3' }}
+          # One thread on purpose. A multi-threaded search is not reproducible,
+          # and since merging only ever adds, the wobble would slowly silt the
+          # file up with borderline positions.
+          THREADS: ${{ vars.ANALYSE_THREADS || '1' }}
+          REANALYSE: ${{ inputs.reanalyse }}
+        run: |
+          set -euo pipefail
+          extra=()
+          if [ "${REANALYSE:-false}" = "true" ]; then extra+=(--reanalyse); fi
+          blunderdrill analyse \
+            --source "$CHESS_SOURCE" \
+            --user "$CHESS_USER" \
+            --since "$SINCE" \
+            --depth "$DEPTH" \
+            --threshold "$THRESHOLD" \
+            --max-per-game "$MAX_PER_GAME" \
+            --threads "$THREADS" \
+            --out data/puzzles.json \
+            "${extra[@]}" | tee summary.txt
+
+      - name: Put the run summary on the job page
+        if: always()
+        run: |
+          {
+            echo '```'
+            cat summary.txt 2>/dev/null || echo 'the analyser produced no summary'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the new puzzles
+        id: commit
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- data/puzzles.json; then
+            echo "No change to data/puzzles.json."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          count=$(python -c "import json;print(json.load(open('data/puzzles.json'))['puzzle_count'])")
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update puzzles ($count on file)" -- data/puzzles.json
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Publish the site
+    needs: analyse
+    if: needs.analyse.outputs.changed == 'true'
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

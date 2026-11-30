@@ -50,11 +50,11 @@ def fetch_lichess(
     body = http(url, headers={"Accept": "application/x-chess-pgn"})
     text = body.decode("utf-8", errors="replace")
 
-    downloaded = 0
+    newly_downloaded: set[str] = set()
     fresh: list[FetchedGame] = []
     for game in read_pgn_stream(io.StringIO(text), SOURCE_NAME):
         if cache.get(game.game_id) is None:
-            downloaded += 1
+            newly_downloaded.add(game.game_id)
             cache.put(game)
         fresh.append(game)
         if game.played_at:
@@ -70,8 +70,5 @@ def fetch_lichess(
     if not games and not fresh and not cache.enabled:
         raise SourceError(f"Lichess returned no games for {user!r} since {since.date()}")
     cache.save()
-    return FetchResult(
-        games=games,
-        downloaded=downloaded,
-        from_cache=max(len(games) - downloaded, 0),
-    )
+    downloaded = sum(1 for game in games if game.game_id in newly_downloaded)
+    return FetchResult(games=games, downloaded=downloaded, from_cache=len(games) - downloaded)

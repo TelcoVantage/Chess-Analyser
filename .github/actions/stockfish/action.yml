@@ -1,0 +1,68 @@
+name: Install Stockfish
+description: Put a Stockfish binary on PATH, from apt if it is there and from the official release if not.
+
+inputs:
+  version:
+    description: Release tag to fall back to when the distribution has no package.
+    required: false
+    default: sf_17.1
+
+runs:
+  using: composite
+  steps:
+    - name: Install Stockfish
+      shell: bash
+      env:
+        FALLBACK_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+
+        install_from_release() {
+          echo "Downloading the official $FALLBACK_VERSION build."
+          work="$(mktemp -d)"
+          url="https://github.com/official-stockfish/Stockfish/releases/download"
+          curl -fsSL --retry 3 -o "$work/stockfish.tar" \
+            "$url/$FALLBACK_VERSION/stockfish-ubuntu-x86-64-avx2.tar"
+          tar -xf "$work/stockfish.tar" -C "$work"
+          sudo install -m 0755 \
+            "$work/stockfish/stockfish-ubuntu-x86-64-avx2" /usr/local/bin/stockfish
+        }
+
+        if sudo apt-get update -qq && sudo apt-get install -y -qq stockfish; then
+          echo "Installed Stockfish from apt."
+        else
+          install_from_release
+        fi
+
+        # Debian and Ubuntu put it in /usr/games, which is not on PATH for a
+        # non-interactive shell, so link it somewhere that is.
+        if ! command -v stockfish >/dev/null 2>&1; then
+          for candidate in /usr/games/stockfish /usr/bin/stockfish; do
+            if [ -x "$candidate" ]; then
+              sudo ln -sf "$candidate" /usr/local/bin/stockfish
+              break
+            fi
+          done
+        fi
+
+        if ! command -v stockfish >/dev/null 2>&1; then
+          echo "apt did not leave a usable binary; falling back to the release."
+          install_from_release
+        fi
+
+        engine="$(command -v stockfish)"
+
+        # Ask the engine who it is. Written to a file rather than piped into
+        # `head`, because `head` closing the pipe early kills the engine with
+        # SIGPIPE, and `pipefail` would then fail the whole step.
+        banner="$(mktemp)"
+        printf 'uci\nquit\n' | "$engine" > "$banner"
+        head -1 "$banner"
+        grep -q '^uciok$' "$banner" || {
+          echo "::error::$engine did not answer the uci handshake."
+          exit 1
+        }
+
+        # Belt and braces: the analyser reads this even if PATH changes later.
+        echo "BLUNDERDRILL_ENGINE=$engine" >> "$GITHUB_ENV"
+        echo "Stockfish ready at $engine"

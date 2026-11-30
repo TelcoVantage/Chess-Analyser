@@ -85,7 +85,7 @@ def fetch_chesscom(
     if not archives:
         raise SourceError(f"Chess.com has no game archives for {user!r}")
 
-    downloaded = 0
+    newly_downloaded: set[str] = set()
     fresh: list[FetchedGame] = []
 
     for url in sorted(archives):
@@ -103,7 +103,7 @@ def fetch_chesscom(
             if game is None:
                 continue
             if cache.get(game.game_id) is None:
-                downloaded += 1
+                newly_downloaded.add(game.game_id)
                 cache.put(game)
             fresh.append(game)
         if _is_closed_month(month, now):
@@ -117,8 +117,7 @@ def fetch_chesscom(
     games = [game for game in by_id.values() if game.played_at is None or game.played_at >= since]
     games.sort(key=lambda g: (g.played_at.timestamp() if g.played_at else 0.0, g.game_id))
     cache.save()
-    return FetchResult(
-        games=games,
-        downloaded=downloaded,
-        from_cache=max(len(games) - downloaded, 0),
-    )
+    # Count only the games being returned, so the two numbers always add up to
+    # the number of games seen, whatever else happens to be in the cache.
+    downloaded = sum(1 for game in games if game.game_id in newly_downloaded)
+    return FetchResult(games=games, downloaded=downloaded, from_cache=len(games) - downloaded)

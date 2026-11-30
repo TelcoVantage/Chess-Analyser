@@ -210,6 +210,21 @@ class TestChesscom:
         result = fetch_chesscom("me", datetime(2026, 11, 1, tzinfo=UTC), cache, http=http, now=NOW)
         assert [g.game_id for g in result.games] == ["ok"]
 
+    def test_the_counts_only_describe_the_games_returned(self, tmp_path):
+        # Two games are downloaded and cached, but only one is inside the window,
+        # so the counts must add up to one, not two.
+        payload = [
+            chesscom_game("inside", stamp(2026, 11, 28)),
+            chesscom_game("outside", stamp(2026, 11, 2)),
+        ]
+        http = chesscom_http([self.ARCHIVE_NOV], {self.ARCHIVE_NOV: payload})
+        cache = GameCache(tmp_path, "chesscom", "me")
+        result = fetch_chesscom("me", datetime(2026, 11, 23, tzinfo=UTC), cache, http=http, now=NOW)
+        assert [g.game_id for g in result.games] == ["inside"]
+        assert result.downloaded == 1
+        assert result.from_cache == 0
+        assert result.downloaded + result.from_cache == len(result.games)
+
     def test_a_player_with_no_archives_is_reported(self, tmp_path):
         http = chesscom_http([], {})
         with pytest.raises(SourceError, match="no game archives"):
@@ -245,6 +260,17 @@ class TestLichess:
         since = datetime(2026, 11, 23, tzinfo=UTC)
         fetch_lichess("me", since, GameCache(tmp_path, "lichess", "me"), http=http)
         assert f"since={int(since.timestamp() * 1000)}" in seen["url"]
+
+    def test_the_counts_add_up_to_the_games_returned(self, tmp_path):
+        def http(url, *, headers=None):
+            return GAME_PGN.encode()
+
+        since = datetime(2026, 11, 23, tzinfo=UTC)
+        first = fetch_lichess("me", since, GameCache(tmp_path, "lichess", "me"), http=http)
+        assert first.downloaded + first.from_cache == len(first.games)
+        second = fetch_lichess("me", since, GameCache(tmp_path, "lichess", "me"), http=http)
+        assert second.from_cache == len(second.games)
+        assert second.downloaded == 0
 
     def test_a_later_run_only_asks_for_what_is_new(self, tmp_path):
         urls = []
