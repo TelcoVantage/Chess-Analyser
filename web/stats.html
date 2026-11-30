@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="How your blunderdrill practice is going." />
+    <title>blunderdrill · progress</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%99%9E%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./index.html">blunderdrill</a>
+      <nav class="nav">
+        <a class="nav-link" href="./index.html">Drill</a>
+        <a class="nav-link is-current" href="./stats.html">Progress</a>
+        <button id="theme-toggle" class="chip-button" type="button">Auto</button>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="chips" aria-label="Overall progress">
+        <div class="chip">
+          <span class="chip-label">Due today</span>
+          <strong class="chip-value" id="due-count">—</strong>
+        </div>
+        <div class="chip">
+          <span class="chip-label">In a row</span>
+          <strong class="chip-value" id="streak">—</strong>
+        </div>
+        <div class="chip">
+          <span class="chip-label">Best run</span>
+          <strong class="chip-value" id="best-streak">—</strong>
+        </div>
+        <div class="chip">
+          <span class="chip-label">Accuracy</span>
+          <strong class="chip-value" id="accuracy">—</strong>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Accuracy by theme</h2>
+        <p class="hint">
+          How often you find the move, grouped by what went wrong. Themes you have not
+          drilled yet are listed without a score.
+        </p>
+        <div id="theme-table" class="bars"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Mistakes you repeat most</h2>
+        <p class="hint">
+          Positions the analyser has seen you reach more than once. These come straight
+          from the weekly run, not from your answers.
+        </p>
+        <ol id="repeats" class="repeat-list"></ol>
+      </section>
+
+      <section class="panel">
+        <h2>Leitner boxes</h2>
+        <p class="hint">
+          Box 1 comes back the same day, box 5 after three weeks. A wrong answer sends a
+          position back to box 1.
+        </p>
+        <div id="box-table" class="bars"></div>
+      </section>
+
+      <section class="notice" id="notice" hidden></section>
+    </main>
+
+    <script type="module" src="/src/stats.ts"></script>
+  </body>
+</html>

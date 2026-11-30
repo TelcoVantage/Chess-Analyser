@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="Drill the positions where you went wrong in games you lost."
+    />
+    <title>blunderdrill</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%99%9E%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./index.html">blunderdrill</a>
+      <nav class="nav">
+        <a class="nav-link is-current" href="./index.html">Drill</a>
+        <a class="nav-link" href="./stats.html">Progress</a>
+        <button id="theme-toggle" class="chip-button" type="button">Auto</button>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="chips" aria-label="Session summary">
+        <div class="chip">
+          <span class="chip-label">Due today</span>
+          <strong class="chip-value" id="due-count">—</strong>
+        </div>
+        <div class="chip">
+          <span class="chip-label">In a row</span>
+          <strong class="chip-value" id="streak">—</strong>
+        </div>
+        <div class="chip">
+          <span class="chip-label">In this set</span>
+          <strong class="chip-value" id="set-size">—</strong>
+        </div>
+      </section>
+
+      <details class="panel filters">
+        <summary>Filters and tools</summary>
+        <div class="filter-grid">
+          <label class="field">
+            <span>Theme</span>
+            <select id="filter-theme"></select>
+          </label>
+          <label class="field">
+            <span>Phase</span>
+            <select id="filter-phase"></select>
+          </label>
+          <label class="field">
+            <span>Time control</span>
+            <select id="filter-time"></select>
+          </label>
+          <label class="field">
+            <span>From</span>
+            <select id="filter-window">
+              <option value="all">All time</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+          </label>
+        </div>
+        <div class="filter-actions">
+          <button id="export-pgn" class="ghost-button" type="button">
+            Export this set to PGN
+          </button>
+          <button id="reset-progress" class="ghost-button is-danger" type="button">
+            Reset my progress
+          </button>
+        </div>
+        <p class="hint" id="generated-at"></p>
+      </details>
+
+      <section class="drill" id="drill">
+        <p class="prompt">
+          <span class="prompt-main" id="prompt">Loading…</span>
+          <span class="prompt-meta" id="prompt-meta"></span>
+        </p>
+        <div class="board-wrap">
+          <div id="board" class="board"></div>
+        </div>
+        <div class="verdict" id="verdict" hidden>
+          <p class="verdict-head" id="verdict-head"></p>
+          <dl class="verdict-moves">
+            <div><dt>To find</dt><dd id="verdict-best">—</dd></div>
+            <div><dt>You played</dt><dd id="verdict-played">—</dd></div>
+          </dl>
+          <p class="verdict-why" id="verdict-why"></p>
+          <p class="verdict-tags">
+            <span id="verdict-themes"></span>
+            <a id="verdict-link" class="game-link" href="#" target="_blank" rel="noopener">
+              View the game
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <section class="notice" id="notice" hidden></section>
+    </main>
+
+    <div class="actionbar">
+      <button id="reveal" class="ghost-button" type="button">Show the move</button>
+      <button id="flip" class="ghost-button" type="button">Flip board</button>
+      <button id="next" class="primary-button" type="button">Next</button>
+    </div>
+
+    <dialog id="promotion" class="promotion">
+      <p class="promotion-title">Promote to</p>
+      <div class="promotion-choices" id="promotion-choices"></div>
+    </dialog>
+
+    <script type="module" src="/src/drill.ts"></script>
+  </body>
+</html>
