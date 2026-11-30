@@ -156,8 +156,6 @@ def _fetch(args: argparse.Namespace, stats: RunStats) -> list:
         stats.source = f"PGN file {args.pgn}"
         result = fetch_pgn_file(args.pgn)
     else:
-        if not args.user:
-            raise SourceError("--user is required (or set $CHESS_USER)")
         since = parse_since(args.since)
         cache = GameCache(args.cache, args.source, args.user, enabled=not args.no_cache)
         stats.source = args.source
@@ -186,14 +184,18 @@ def cmd_analyse(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    if not args.user:
+        print(
+            "error: --user is required so the analyser knows which side is you "
+            "(or set $CHESS_USER)",
+            file=sys.stderr,
+        )
+        return 2
+
     try:
         games = _fetch(args, stats)
     except (SourceError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-    if not args.user and args.pgn:
-        print("error: --user is required so the analyser knows which side is you", file=sys.stderr)
         return 2
 
     config = AnalyseConfig(

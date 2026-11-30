@@ -159,9 +159,9 @@ class Puzzle:
     def to_dict(self) -> dict[str, Any]:
         """Serialise with a fixed key order, so puzzles.json diffs stay readable."""
         return {
-            "best_is_mate": self.best_is_mate,
             "accepted_moves": [m.to_dict() for m in self.accepted_moves],
             "allows_mate": self.allows_mate,
+            "best_is_mate": self.best_is_mate,
             "best_move_san": self.best_move_san,
             "best_move_uci": self.best_move_uci,
             "date": self.date,
