@@ -108,6 +108,8 @@ jobs:
 
       - name: Commit the new puzzles
         id: commit
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           if git diff --quiet -- data/puzzles.json; then
@@ -119,7 +121,7 @@ jobs:
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "Update puzzles ($count on file)" -- data/puzzles.json
-          git push
+          git push origin "HEAD:$BRANCH"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
   deploy:

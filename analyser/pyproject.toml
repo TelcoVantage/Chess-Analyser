@@ -6,7 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "blunderdrill"
 version = "0.1.0"
 description = "Find the big mistakes in your lost chess games and turn them into drillable puzzles."
-readme = "../README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Richard" }]
