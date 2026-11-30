@@ -206,9 +206,10 @@ docs/       screenshots
   reproducible — the same games gave 5, 7, 5, 5 puzzles across identical runs at
   two threads. Since merging only ever adds, that wobble would slowly fill the
   file with borderline positions.
-- **The engine version is recorded per puzzle.** CI installs Stockfish from apt
-  where available and falls back to the official release, so evaluations can
-  differ slightly between runs on different machines.
+- **The engine version is recorded per puzzle.** The workflow installs Stockfish
+  from apt where available (Ubuntu 24.04 runners carry 17.1) and falls back to the
+  official release build otherwise, so evaluations can differ slightly between
+  machines running different versions.
 - **`chessground` is marked deprecated on npm** — it moved into the Lichess
   monorepo. Version 9.2.1 works fine and is pinned; it is worth revisiting if it
   ever stops building.
@@ -216,6 +217,15 @@ docs/       screenshots
   clients to identify themselves; set `$BLUNDERDRILL_USER_AGENT` if you want to
   add contact details.
 - **Variants are skipped** (Chess960, bughouse and the rest) — standard chess only.
+- **There is no in-browser engine, on purpose.** Analysing a pasted game on the
+  page needs Stockfish compiled to WASM, and every current build wants
+  `SharedArrayBuffer`, which needs `Cross-Origin-Opener-Policy` and
+  `Cross-Origin-Embedder-Policy` response headers. GitHub Pages cannot set
+  response headers. The ways round it are a service worker that forges those
+  headers and reloads the page on first visit, or an old single-threaded build —
+  either way several megabytes over mobile data for a page whose whole point is
+  to open fast on a phone. The analyser already does this work properly on a real
+  CPU, so the position stays: analysis happens in CI, the page stays small.
 
 ## Licence
 
